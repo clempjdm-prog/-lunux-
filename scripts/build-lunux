@@ -1,0 +1,19 @@
+#!/bin/bash
+set -e
+
+export LFS=/mnt/lfs
+export LUNUX_ARCH=x86_64
+export LUNUX_INIT=systemd
+
+echo "=== Construction de Lunux ($LUNUX_ARCH / $LUNUX_INIT) ==="
+echo "1. Base : Linux From Scratch (LFS) avec systemd"
+echo "2. Installation des commandes personnalisées : MAJ, securite"
+echo "3. Préparation de la barre des tâches en haut (fond : ciel)"
+echo "4. Applications prévues :"
+echo "   - Firefox, Lux Store, Lux Fichier, Terminal, Calculatrice, Map"
+echo "   - LibreOffice, Bloc-notes, Lecteur de code (HTML/CSS/JS/Python)"
+echo "   - Capture d'écran, Tutoriel d'utilisation, Snake"
+
+if [ "$(uname -m)" != "x86_64" ]; then
+  echo "Attention : architecture détectée != x86_64"
+fi

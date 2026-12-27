@@ -1,0 +1,24 @@
+import tkinter as tk
+import webbrowser
+
+def ouvrir_carte():
+    lat = ent_lat.get().strip() or "48.8566"
+    lon = ent_lon.get().strip() or "2.3522"
+    webbrowser.open(f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=12/{lat}/{lon}")
+
+root = tk.Tk()
+root.title("Map — Lunux")
+root.geometry("360x180")
+
+tk.Label(root, text="Latitude :").pack()
+ent_lat = tk.Entry(root)
+ent_lat.insert(0, "48.8566")
+ent_lat.pack()
+
+tk.Label(root, text="Longitude :").pack()
+ent_lon = tk.Entry(root)
+ent_lon.insert(0, "2.3522")
+ent_lon.pack()
+
+tk.Button(root, text="Ouvrir la carte", command=ouvrir_carte).pack(pady=12)
+root.mainloop()

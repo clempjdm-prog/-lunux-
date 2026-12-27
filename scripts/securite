@@ -1,0 +1,30 @@
+#!/bin/bash
+set -e
+
+if [ "$EUID" -ne 0 ]; then
+  echo "Exécute cette commande avec : sudo securite"
+  exit 1
+fi
+
+echo "=== Activation du mode sécurité Lunux ==="
+
+# 1. Activation du pare-feu (nftables)
+if command -v nft >/dev/null 2>&1; then
+  nft add table inet lunux_filter 2>/dev/null || true
+  nft flush table inet lunux_filter
+  nft add chain inet lunux_filter input '{ type filter hook input priority 0; policy drop; }'
+  nft add rule inet lunux_filter input iif lo accept
+  nft add rule inet lunux_filter input ct state established,related accept
+  systemctl enable --now nftables 2>/dev/null || true
+  echo "[OK] Pare-feu (nftables) activé."
+else
+  echo "[INFO] Installe 'nftables' pour activer le pare-feu."
+fi
+
+# 2. Vérification du chiffrement (LUKS / cryptsetup)
+if command -v cryptsetup >/dev/null 2>&1; then
+  echo "[OK] Chiffrement disque (cryptsetup/LUKS) prêt."
+  echo "Pour chiffrer un volume : sudo cryptsetup luksFormat /dev/sdX"
+else
+  echo "[INFO] Installe 'cryptsetup' pour activer le chiffrement disque."
+fi

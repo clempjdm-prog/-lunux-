@@ -10,10 +10,10 @@ jobs:
       - name: Récupérer les fichiers de Lunux
         uses: actions/checkout@v4
 
-      - name: Installer live-build et les outils
+      - name: Installer live-build et les clés Debian
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools
+          sudo apt-get install -y live-build debootstrap debian-archive-keyring xorriso squashfs-tools
 
       - name: Configurer Lunux (Debian Live + systemd + GUI)
         run: |
@@ -21,16 +21,24 @@ jobs:
           cd lunux-build
 
           lb config \
+            --mode debian \
             --distribution bookworm \
             --architecture amd64 \
             --binary-images iso-hybrid \
+            --mirror-bootstrap http://deb.debian.org/debian/ \
+            --mirror-chroot http://deb.debian.org/debian/ \
+            --mirror-binary http://deb.debian.org/debian/ \
+            --mirror-chroot-security http://security.debian.org/debian-security/ \
+            --mirror-binary-security http://security.debian.org/debian-security/ \
+            --parent-mirror-bootstrap http://deb.debian.org/debian/ \
+            --parent-mirror-chroot http://deb.debian.org/debian/ \
+            --parent-mirror-binary http://deb.debian.org/debian/ \
+            --parent-mirror-chroot-security http://security.debian.org/debian-security/ \
+            --parent-mirror-binary-security http://security.debian.org/debian-security/ \
             --bootappend-live "boot=live components locales=fr_FR.UTF-8 keyboard-layouts=fr" \
             --iso-application "Lunux" \
             --iso-volume "LUNUX_LIVE"
 
-          # Paquets installés dans le vrai Lunux :
-          # Bureau léger (XFCE), Python/Tkinter pour tes apps, Firefox, LibreOffice,
-          # et les outils de sécurité (nftables, cryptsetup)
           mkdir -p config/package-lists
           cat <<EOF > config/package-lists/lunux.list.chroot
           systemd-sysv
@@ -49,11 +57,9 @@ jobs:
           scrot
           EOF
 
-          # Intégration de tes fichiers Lunux (MAJ, securite, apps, gui)
           mkdir -p config/includes.chroot/usr/local/bin
           mkdir -p config/includes.chroot/opt/lunux/apps
           mkdir -p config/includes.chroot/opt/lunux/gui
-          mkdir -p config/includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml
 
           if [ -d "../scripts" ]; then
             [ -f "../scripts/MAJ" ] && cp ../scripts/MAJ config/includes.chroot/usr/local/bin/MAJ
@@ -67,6 +73,7 @@ jobs:
       - name: Construire la vraie ISO Lunux
         run: |
           cd lunux-build
+          sudo lb clean --purge || true
           sudo lb build
 
       - name: Récupérer le fichier lunux.iso

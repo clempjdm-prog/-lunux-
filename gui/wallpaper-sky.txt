@@ -1,0 +1,2 @@
+Fond d'écran par défaut de Lunux : ciel bleu clair avec nuages doux.
+Place ton image ici (ex. sky.png) et référence-la dans ton compositeur graphique.

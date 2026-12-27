@@ -1,58 +1,80 @@
-name: Build Lunux ISO
+name: Build Real Lunux Live ISO
 
 on:
   workflow_dispatch:
 
 jobs:
-  build-iso:
+  build-live-iso:
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer les fichiers de Lunux
         uses: actions/checkout@v4
 
-      - name: Installer les outils de création d'ISO
+      - name: Installer live-build et les outils
         run: |
           sudo apt-get update
-          sudo apt-get install -y xorriso grub-pc-bin grub-efi-amd64-bin mtools
+          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools
 
-      - name: Préparer l'archive Lunux (dont LICENSE et README.md)
+      - name: Configurer Lunux (Debian Live + systemd + GUI)
         run: |
-          mkdir -p iso_root/lunux iso_root/boot/grub
+          mkdir -p lunux-build
+          cd lunux-build
 
-          for d in apps gui scripts; do
-            if [ -d "$d" ]; then
-              cp -r "$d" iso_root/lunux/
-            fi
-          done
+          lb config \
+            --distribution bookworm \
+            --architecture amd64 \
+            --binary-images iso-hybrid \
+            --bootappend-live "boot=live components locales=fr_FR.UTF-8 keyboard-layouts=fr" \
+            --iso-application "Lunux" \
+            --iso-volume "LUNUX_LIVE"
 
-          for f in LICENSE README.md; do
-            if [ -f "$f" ]; then
-              cp "$f" iso_root/lunux/
-            else
-              echo "Attention : $f introuvable à la racine, ignoré."
-            fi
-          done
-
-          for s in MAJ securite install.sh build-lunux.sh; do
-            if [ -f "iso_root/lunux/scripts/$s" ]; then
-              chmod +x "iso_root/lunux/scripts/$s"
-            fi
-          done
-
-          cat <<EOF > iso_root/boot/grub/grub.cfg
-          set default=0
-          set timeout=5
-          menuentry "Lunux x86_64" {
-            echo "Chargement de Lunux..."
-          }
+          # Paquets installés dans le vrai Lunux :
+          # Bureau léger (XFCE), Python/Tkinter pour tes apps, Firefox, LibreOffice,
+          # et les outils de sécurité (nftables, cryptsetup)
+          mkdir -p config/package-lists
+          cat <<EOF > config/package-lists/lunux.list.chroot
+          systemd-sysv
+          network-manager
+          xorg
+          xfce4
+          xfce4-terminal
+          lightdm
+          python3
+          python3-tk
+          firefox-esr
+          libreoffice
+          nftables
+          cryptsetup
+          grim
+          scrot
           EOF
 
-      - name: Générer le fichier lunux.iso
-        run: |
-          grub-mkrescue -o lunux.iso iso_root
+          # Intégration de tes fichiers Lunux (MAJ, securite, apps, gui)
+          mkdir -p config/includes.chroot/usr/local/bin
+          mkdir -p config/includes.chroot/opt/lunux/apps
+          mkdir -p config/includes.chroot/opt/lunux/gui
+          mkdir -p config/includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml
 
-      - name: Envoyer lunux.iso dans les résultats GitHub
+          if [ -d "../scripts" ]; then
+            [ -f "../scripts/MAJ" ] && cp ../scripts/MAJ config/includes.chroot/usr/local/bin/MAJ
+            [ -f "../scripts/securite" ] && cp ../scripts/securite config/includes.chroot/usr/local/bin/securite
+            chmod +x config/includes.chroot/usr/local/bin/* 2>/dev/null || true
+          fi
+
+          [ -d "../apps" ] && cp -r ../apps/* config/includes.chroot/opt/lunux/apps/ || true
+          [ -d "../gui" ] && cp -r ../gui/* config/includes.chroot/opt/lunux/gui/ || true
+
+      - name: Construire la vraie ISO Lunux
+        run: |
+          cd lunux-build
+          sudo lb build
+
+      - name: Récupérer le fichier lunux.iso
+        run: |
+          cp lunux-build/*.iso lunux.iso
+
+      - name: Envoyer lunux.iso dans les Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: lunux-iso
+          name: lunux-live-iso
           path: lunux.iso

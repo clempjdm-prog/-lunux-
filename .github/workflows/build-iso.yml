@@ -1,7 +1,7 @@
 name: Build Lunux ISO
 
 on:
-  workflow_dispatch: # Permet de lancer la création en un clic
+  workflow_dispatch:
 
 jobs:
   build-iso:
@@ -15,11 +15,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xorriso grub-pc-bin grub-efi-amd64-bin mtools
 
-      - name: Préparer l'archive Lunux
+      - name: Préparer l'archive Lunux (dont LICENSE et README.md)
         run: |
           mkdir -p iso_root/lunux iso_root/boot/grub
-          cp -r apps gui scripts LICENSE README.md iso_root/lunux/
-          chmod +x iso_root/lunux/scripts/MAJ iso_root/lunux/scripts/securite iso_root/lunux/scripts/install.sh
+
+          for d in apps gui scripts; do
+            if [ -d "$d" ]; then
+              cp -r "$d" iso_root/lunux/
+            fi
+          done
+
+          for f in LICENSE README.md; do
+            if [ -f "$f" ]; then
+              cp "$f" iso_root/lunux/
+            else
+              echo "Attention : $f introuvable à la racine, ignoré."
+            fi
+          done
+
+          for s in MAJ securite install.sh build-lunux.sh; do
+            if [ -f "iso_root/lunux/scripts/$s" ]; then
+              chmod +x "iso_root/lunux/scripts/$s"
+            fi
+          done
 
           cat <<EOF > iso_root/boot/grub/grub.cfg
           set default=0

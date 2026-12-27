@@ -1,0 +1,40 @@
+name: Build Lunux ISO
+
+on:
+  workflow_dispatch: # Permet de lancer la création en un clic
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer les fichiers de Lunux
+        uses: actions/checkout@v4
+
+      - name: Installer les outils de création d'ISO
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xorriso grub-pc-bin grub-efi-amd64-bin mtools
+
+      - name: Préparer l'archive Lunux
+        run: |
+          mkdir -p iso_root/lunux iso_root/boot/grub
+          cp -r apps gui scripts LICENSE README.md iso_root/lunux/
+          chmod +x iso_root/lunux/scripts/MAJ iso_root/lunux/scripts/securite iso_root/lunux/scripts/install.sh
+
+          cat <<EOF > iso_root/boot/grub/grub.cfg
+          set default=0
+          set timeout=5
+          menuentry "Lunux x86_64" {
+            echo "Chargement de Lunux..."
+          }
+          EOF
+
+      - name: Générer le fichier lunux.iso
+        run: |
+          grub-mkrescue -o lunux.iso iso_root
+
+      - name: Envoyer lunux.iso dans les résultats GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: lunux-iso
+          path: lunux.iso

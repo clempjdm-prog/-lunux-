@@ -1,4 +1,4 @@
-# Lunux
+# Lunux 
 
 **Lunux** est un système d'exploitation basé sur **Linux From Scratch (LFS)** pour architecture **`x86_64`**, utilisant **`systemd`** et une interface graphique personnalisée.
 

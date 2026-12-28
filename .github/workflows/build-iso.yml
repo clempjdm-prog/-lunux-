@@ -26,8 +26,8 @@ jobs:
           chmod +x lunux-pack/scripts/MAJ lunux-pack/scripts/securite lunux-pack/scripts/install.sh lunux-pack/scripts/build-lunux.sh 2>/dev/null || true
 
       - name: Télécharger l'ISO Debian depuis la Release
-        env:
-          DEBIAN_ISO_URL: ${{ https://github.com/clempjdm-prog/-lunux-/releases/download/linux/debian-13.8.0-amd64-netinst.iso }}
+     env:
+          DEBIAN_ISO_URL: "https://github.com/clempjdm-prog/-lunux-/releases/download/linux/debian-13.8.0-amd64-netinst.iso"
         run: |
           set -e
           if [ -z "$DEBIAN_ISO_URL" ]; then
